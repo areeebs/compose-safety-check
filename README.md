@@ -46,6 +46,30 @@ Machine-readable output is available for editor integrations or learning exercis
 python3 compose_safety_check.py --file examples/review-me/compose.yaml --json
 ```
 
+## Use it in GitHub Actions
+
+The repository also provides a composite action. It needs Python 3 and the Docker CLI with the Compose plugin already available on the runner. It does not build or start services. This early project does not have a tagged action release yet; the example uses `main` so you can try it. For a production workflow, review and pin a specific commit before adopting it.
+
+```yaml
+name: Compose review
+on:
+  pull_request:
+  push:
+
+jobs:
+  compose-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: areeebs/compose-safety-check@main
+        with:
+          files: |
+            compose.yaml
+            compose.override.yaml
+```
+
+The action returns a failing status for high-severity findings. Medium findings are reported without failing the job. Review the rule list and limitations below before relying on it in a deployment workflow.
+
 Exit codes: `0` means no high-severity findings, `1` means at least one high-severity finding, and `2` means the configuration could not be read. Medium findings do not change the exit code.
 
 ## Current rules

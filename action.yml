@@ -1,0 +1,36 @@
+name: Compose Safety Check
+description: Explain selected risky Docker Compose settings in CI
+author: Ahmed Areeb
+inputs:
+  files:
+    description: Newline-separated Compose files, in merge order
+    required: false
+    default: compose.yaml
+runs:
+  using: composite
+  steps:
+    - name: Check Docker Compose is available
+      shell: bash
+      run: |
+        set -euo pipefail
+        if ! command -v docker >/dev/null 2>&1; then
+          echo "Docker CLI is required on the runner." >&2
+          exit 2
+        fi
+        docker compose version
+    - name: Review Compose configuration
+      shell: bash
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+      run: |
+        set -euo pipefail
+        args=()
+        while IFS= read -r file; do
+          [[ -z "$file" ]] && continue
+          args+=(--file "$file")
+        done <<< "$INPUT_FILES"
+        if [[ ${#args[@]} -eq 0 ]]; then
+          echo "Provide at least one Compose file through the files input." >&2
+          exit 2
+        fi
+        python3 "$GITHUB_ACTION_PATH/compose_safety_check.py" "${args[@]}"
